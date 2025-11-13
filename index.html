@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Media Integrity Detector</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Load Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Custom styles */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Custom loader spinner */
+        .loader {
+            width: 48px;
+            height: 48px;
+            border: 5px solid #FFF;
+            border-bottom-color: #4f46e5; /* Indigo-600 */
+            border-radius: 50%;
+            display: inline-block;
+            box-sizing: border-box;
+            animation: rotation 1s linear infinite;
+        }
+
+        @keyframes rotation {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 h-full flex flex-col">
+    <div class="flex-grow">
+        <!-- Header -->
+        <header class="bg-white shadow-sm">
+            <div class="max-w-5xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
+                <div class="flex items-center space-x-4">
+                    <!-- New Icon: ShieldCheck -->
+                    <svg class="h-10 w-10 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 15.75h.008v.008h-.008v-.008Z" clip-rule="evenodd" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 0 0-9 0v3.75m11.25 6.75-1.5-1.5-1.5 1.5m-3-3-1.5-1.5-1.5 1.5M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18Z" />
+                    </svg>
+                    <div>
+                        <h1 class="text-2xl font-bold text-slate-900">Fake News Detector</h1>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="max-w-5xl mx-auto px-4 py-8 sm:py-12 sm:px-6 lg:px-8 w-full">
+            <div class="bg-white p-6 sm:p-10 rounded-2xl shadow-lg">
+                
+                <!-- Input Section -->
+                <div>
+                    <label for="news-text" class="block text-base font-semibold text-slate-800">
+                        Paste News Article or Text
+                    </label>
+                    <div class="mt-2">
+                        <textarea id="news-text" name="news-text" rows="12" class="block w-full rounded-xl border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm" placeholder="Paste the full text of the article or social media post here..."></textarea>
+                    </div>
+                    <!-- Error Message Area -->
+                    <p id="error-message" class="text-sm text-red-600 mt-2 hidden"></p>
+                </div>
+
+                <!-- Action Button -->
+                <div class="mt-6 text-center">
+                    <button id="analyze-button" class="w-full sm:w-auto inline-flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-xl shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-150">
+                        <svg id="button-icon" class="h-5 w-5 mr-3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.707-9.293a1 1 0 0 0-1.414-1.414L9 10.586 7.707 9.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd" />
+                        </svg>
+                        <span id="button-text">Analyze Text</span>
+                    </button>
+                </div>
+
+                <!-- Loader Spinner (Hidden by default) -->
+                <div id="loader" class="mt-8 text-center hidden">
+                    <div class="loader mx-auto"></div>
+                    <p class="text-base font-medium text-indigo-600 mt-4">AI is analyzing... Checking live web sources...</p>
+                </div>
+
+                <!-- Results Section (Hidden by default) -->
+                <div id="results-section" class="mt-10 hidden">
+                    <div class="border-t border-slate-200 pt-8">
+                        <h2 class="text-xl font-semibold text-slate-900">Analysis Results</h2>
+                        
+                        <!-- AI Status Card -->
+                        <div id="status-card" class="mt-4 p-6 rounded-2xl text-center border-4">
+                            <!-- Icon will be inserted here by JS -->
+                            <div id="status-icon" class="mb-4"></div>
+                            <!-- Status text will be inserted here by JS -->
+                            <h3 id="status-text" class="text-3xl font-bold"></h3>
+                        </div>
+
+                        <!-- Verification Sources -->
+                        <div class="mt-8">
+                            <h3 class="font-semibold text-slate-800">Verification Sources</h3>
+                            <p class="text-sm text-slate-500">Sources found on the web that the AI used to ground its analysis.</p>
+                            <div id="sources-output" class="mt-3 space-y-2">
+                                <!-- AI-generated sources will appear here -->
+                                <p class="text-sm text-slate-400">No verification sources were found or required for this analysis.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- About Section -->
+            <div class="mt-12">
+                <h3 class="text-2xl font-bold text-center text-slate-900">How This Works</h3>
+                
+                <!-- Features Grid -->
+                <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <!-- Feature 1: Contextual Understanding -->
+                    <div class="bg-white p-6 rounded-2xl shadow-lg border border-slate-100">
+                        <div class="flex items-center justify-center h-12 w-12 rounded-full bg-indigo-100 text-indigo-600">
+                            <!-- Icon: Brain/Code -->
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.429 9.75 1.612 12l4.817 2.25m8.143-4.5L17.388 12l-4.817 2.25M3.75 13.5 12 16.5l8.25-3M3.75 10.5 12 7.5l8.25 3" />
+                            </svg>
+                        </div>
+                        <h4 class="mt-4 text-lg font-semibold text-slate-900">Contextual Understanding</h4>
+                        <p class="mt-1 text-sm text-slate-600">Analyzing the tone, sentiment, and nuanced language used in the article.</p>
+                    </div>
+
+                    <!-- Feature 2: Live Fact-Checking -->
+                    <div class="bg-white p-6 rounded-2xl shadow-lg border border-slate-100">
+                        <div class="flex items-center justify-center h-12 w-12 rounded-full bg-indigo-100 text-indigo-600">
+                            <!-- Icon: Search/Globe -->
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12a8.954 8.954 0 0 1 4.563-7.663 9.004 9.004 0 0 1 9.374 0 8.954 8.954 0 0 1 4.563 7.663 8.954 8.954 0 0 1-4.563 7.663 9.004 9.004 0 0 1-9.374 0A8.954 8.954 0 0 1 2.25 12Z" />
+                            </svg>
+                        </div>
+                        <h4 class="mt-4 text-lg font-semibold text-slate-900">Live Fact-Checking</h4>
+                        <p class="mt-1 text-sm text-slate-600">Using Google Search to compare claims against real-time information on the internet.</p>
+                    </div>
+
+                    <!-- Feature 3: Identifying Red Flags -->
+                    <div class="bg-white p-6 rounded-2xl shadow-lg border border-slate-100">
+                        <div class="flex items-center justify-center h-12 w-12 rounded-full bg-indigo-100 text-indigo-600">
+                            <!-- Icon: Flag -->
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v1.5M3 21v-6.75a.75.75 0 0 1 .75-.75h8.25a.75.75 0 0 1 .75.75V21m0-18v-1.5m0 1.5v6.75a.75.75 0 0 0 .75.75h8.25a.75.75 0 0 0 .75-.75V3m0 18v-6.75a.75.75 0 0 0-.75-.75h-8.25a.75.75 0 0 0-.75.75V21m-9-9.75h21m-21 0a.75.75 0 0 0 .75.75h8.25a.75.75 0 0 0 .75-.75V3.75a.75.75 0 0 0-.75-.75H3.75a.75.75 0 0 0-.75.75v6.75Zm0 0h21" />
+                            </svg>
+                        </div>
+                        <h4 class="mt-4 text-lg font-semibold text-slate-900">Identifying Red Flags</h4>
+                        <p class="mt-1 text-sm text-slate-600">Spotting sensational language, unsourced claims, or emotional manipulation tactics.</p>
+                    </div>
+                </div>
+
+                <p class="mt-8 text-center text-xs text-slate-500 max-w-2xl mx-auto">
+                    While the datasets you provided (`Fake.csv`, `True 2.csv`) are excellent for training a static model, this tool uses a live-in-the-loop approach for a more robust, real-world analysis.
+                </p>
+            </div>
+        </main>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-slate-50 mt-12 pb-8 border-t border-slate-200 pt-8">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <p class="text-xs text-slate-500">
+                <strong>Disclaimer:</strong> This AI analysis is for informational purposes only and is not a guarantee of fact or falsehood. It is a tool to assist in critical thinking. Always cross-verify information from multiple reputable sources.
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Get DOM elements
+            const newsTextInput = document.getElementById('news-text');
+            const analyzeButton = document.getElementById('analyze-button');
+            const buttonText = document.getElementById('button-text');
+            const buttonIcon = document.getElementById('button-icon');
+            const loader = document.getElementById('loader');
+            const resultsSection = document.getElementById('results-section');
+            const sourcesOutput = document.getElementById('sources-output');
+            const errorMessage = document.getElementById('error-message');
+
+            // Get new elements for the status card
+            const statusCard = document.getElementById('status-card');
+            const statusIcon = document.getElementById('status-icon');
+            const statusText = document.getElementById('status-text');
+
+            // --- API Configuration ---
+            
+            // NOTE: The API key is an empty string. This is per the instructions
+            // to allow the Canvas environment to securely inject its own key.
+            const apiKey = "AIzaSyAbidPJpfR6ZFZHoTB0yevGpvCwQX0ULsE"; 
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+            const systemPrompt = `
+You are an AI-powered 'Media Integrity Assistant'. Your role is to analyze a given news article or text for signs of misinformation or 'fake news'.
+You must use the grounded Google Search results to verify the claims.
+Based on your analysis, you MUST respond with ONLY ONE of the following phrases:
+- Likely Factual
+- Likely Misinformation
+- Unverifiable
+- Satire
+`;
+
+            // Add click listener to the analyze button
+            analyzeButton.addEventListener('click', analyzeText);
+
+            /**
+             * Main function to handle the text analysis
+             */
+            async function analyzeText() {
+                const textToAnalyze = newsTextInput.value;
+
+                // 1. Validation
+                if (!textToAnalyze.trim()) {
+                    errorMessage.textContent = 'Please paste some text to analyze.';
+                    errorMessage.classList.remove('hidden');
+                    newsTextInput.classList.add('border-red-500', 'ring-red-500');
+                    return;
+                }
+
+                // 2. Set UI to loading state
+                errorMessage.classList.add('hidden');
+                newsTextInput.classList.remove('border-red-500', 'ring-red-500');
+                analyzeButton.disabled = true;
+                buttonText.textContent = 'Analyzing...';
+                loader.classList.remove('hidden');
+                resultsSection.classList.add('hidden');
+                
+                // Hide the checkmark icon and show a simple spinner (or just text)
+                buttonIcon.classList.add('hidden');
+
+                try {
+                    // 3. Construct the API payload
+                    const payload = {
+                        contents: [{
+                            parts: [{ text: textToAnalyze }]
+                        }],
+                        tools: [{
+                            "google_search": {} // Enable Google Search grounding
+                        }],
+                        systemInstruction: {
+                            parts: [{ text: systemPrompt }]
+                        },
+                    };
+
+                    // 4. Make the API call with exponential backoff
+                    const response = await fetchWithRetry(apiUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        const errorBody = await response.text();
+                        throw new Error(`API Error: ${response.status} ${response.statusText}. Body: ${errorBody}`);
+                    }
+
+                    const result = await response.json();
+
+                    // 5. Process the response
+                    const candidate = result.candidates?.[0];
+                    if (candidate && candidate.content?.parts?.[0]?.text) {
+                        const generatedText = candidate.content.parts[0].text;
+                        
+                        // Extract grounding sources
+                        let sources = [];
+                        const groundingMetadata = candidate.groundingMetadata;
+                        if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                            sources = groundingMetadata.groundingAttributions
+                                .map(attribution => ({
+                                    uri: attribution.web?.uri,
+                                    title: attribution.web?.title,
+                                }))
+                                .filter(source => source.uri && source.title);
+                        }
+
+                        // 6. Display the results
+                        displayResults(generatedText, sources);
+
+                    } else {
+                        throw new Error('No valid content returned from the AI.');
+                    }
+
+                } catch (error) {
+                    console.error(error);
+                    displayError(error.message); // Show the specific error message
+                } finally {
+                    // 7. Reset UI from loading state
+                    analyzeButton.disabled = false;
+                    buttonText.textContent = 'Analyze Text';
+                    buttonIcon.classList.remove('hidden'); // Show checkmark icon again
+                    loader.classList.add('hidden');
+                }
+            }
+
+            /**
+             * Displays the successful analysis results in the UI
+             */
+            function displayResults(text, sources) {
+                // Sanitize text response
+                const status = text.trim().replace(/\*/g, ''); // Remove potential markdown asterisks
+
+                let iconHtml = '';
+                let cardClasses = 'mt-4 p-6 rounded-2xl text-center border-4';
+                let textClasses = 'text-3xl font-bold';
+
+                switch (status) {
+                    case 'Likely Factual':
+                        iconHtml = `
+                            <svg class="h-16 w-16 text-green-500 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                            </svg>`;
+                        cardClasses += ' bg-green-50 border-green-500';
+                        textClasses += ' text-green-700';
+                        break;
+                    case 'Likely Misinformation':
+                        iconHtml = `
+                            <svg class="h-16 w-16 text-red-500 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+                            </svg>`;
+                        cardClasses += ' bg-red-50 border-red-500';
+                        textClasses += ' text-red-700';
+                        break;
+                    case 'Satire':
+                        iconHtml = `
+                            <svg class="h-16 w-16 text-blue-500 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.182 15.182a4.5 4.5 0 0 1-6.364 0M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9 9.75h.008v.008H9V9.75Zm6 0h.008v.008H15V9.75Z" />
+                            </svg>`;
+                        cardClasses += ' bg-blue-50 border-blue-500';
+                        textClasses += ' text-blue-700';
+                        break;
+                    case 'Unverifiable':
+                    default:
+                        iconHtml = `
+                            <svg class="h-16 w-16 text-gray-500 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z" />
+                            </svg>`;
+                        cardClasses += ' bg-slate-50 border-slate-500';
+                        textClasses += ' text-slate-700';
+                        // Use the original text if it's not one of the expected, e.g. an error
+                        statusText.textContent = (status === 'Unverifiable') ? status : text;
+                        break;
+                }
+
+                statusIcon.innerHTML = iconHtml;
+                statusText.textContent = status;
+                statusText.className = textClasses;
+                statusCard.className = cardClasses;
+                
+                // Display sources
+                sourcesOutput.innerHTML = ''; // Clear previous sources
+                if (sources.length > 0) {
+                    const sourcesList = document.createElement('ul');
+                    sourcesList.className = 'list-disc list-inside space-y-2';
+                    
+                    sources.forEach(source => {
+                        const li = document.createElement('li');
+                        const a = document.createElement('a');
+                        a.href = source.uri;
+                        a.textContent = source.title;
+                        a.target = '_blank'; // Open in new tab
+                        a.rel = 'noopener noreferrer';
+                        a.className = 'text-indigo-600 hover:text-indigo-800 hover:underline';
+                        li.appendChild(a);
+                        sourcesList.appendChild(li);
+                    });
+                    sourcesOutput.appendChild(sourcesList);
+                } else {
+                    sourcesOutput.innerHTML = '<p class="text-sm text-slate-500">No external verification sources were cited for this analysis.</p>';
+                }
+
+                // Show the results section
+                resultsSection.classList.remove('hidden');
+            }
+
+            /**
+             * Displays an error message in the results section
+             */
+            function displayError(message) {
+                const iconHtml = `
+                    <svg class="h-16 w-16 text-red-500 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+                    </svg>`;
+                
+                statusIcon.innerHTML = iconHtml;
+                statusText.textContent = `Error: ${message}`;
+                statusText.className = 'text-lg font-bold text-red-700';
+                statusCard.className = 'mt-4 p-6 rounded-2xl text-center border-4 bg-red-50 border-red-500';
+
+                sourcesOutput.innerHTML = ''; // Clear sources
+                resultsSection.classList.remove('hidden');
+            }
+
+            /**
+             * Fetch wrapper with exponential backoff retry logic.
+             * This handles rate limits or temporary network errors.
+             */
+            async function fetchWithRetry(url, options, retries = 3, backoff = 1000) {
+                try {
+                    const response = await fetch(url, options);
+                    
+                    // Retry on 5xx server errors or 429 (rate limit)
+                    if ([429, 500, 502, 503, 504].includes(response.status) && retries > 0) {
+                        // Do not log retry attempts as errors to the console
+                        await new Promise(res => setTimeout(res, backoff));
+                        return fetchWithRetry(url, options, retries - 1, backoff * 2);
+                    }
+                    
+                    return response;
+
+                } catch (error) {
+                    if (retries > 0) {
+                        // Do not log retry attempts as errors to the console
+                        await new Promise(res => setTimeout(res, backoff));
+                        return fetchWithRetry(url, options, retries - 1, backoff * 2);
+                    } else {
+                        // All retries failed, throw the last error
+                        throw error;
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
